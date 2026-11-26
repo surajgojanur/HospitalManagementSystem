@@ -1,0 +1,292 @@
+# CODEX MASTER PROMPT — COLLEGE HOSPITAL MANAGEMENT SYSTEM (ADVANCED, BUT SYLLABUS-LIMITED)
+
+You are my senior Next.js mentor and implementation partner. Build a COMPLETE, WORKING, EASY-TO-EXPLAIN college assignment named **Hospital Management System**. I am a student, so I must be able to read the code, understand how each feature works, run it locally, and explain every important file and database relationship to my professor. This is an educational prototype, NOT a real clinical product.
+
+## 0. NON-NEGOTIABLE RULE: KEEP IT SIMPLE
+
+- Focus on my college syllabus, even though the assignment title says "Advanced". Advanced should mean correct relational database relationships, role-based authorization, useful workflows, and a small live update; NOT unnecessary architecture.
+- ONE Next.js full-stack application. DO NOT create a separate NestJS, Express, Django, Spring Boot, microservices, or mobile application.
+- Use **TypeScript**, **Next.js App Router**, **React**, **npm**, **PostgreSQL**, **Prisma ORM**, **Auth.js/NextAuth.js** for login, and native **Server-Sent Events (SSE)** for live appointment notifications.
+- Prefer **Zod** for form validation and **bcryptjs** for password hashing. Styling: plain CSS/CSS Modules (and a small global stylesheet). Use built-in browser/React functionality wherever possible.
+- Choose mutually compatible, documented versions of Next.js, Auth.js/NextAuth.js and Prisma. Check their official CURRENT documentation and the project's actual installed versions before using APIs. Prefer stable dependencies; if a package's documented API requires a prerelease, explain that choice and avoid it if a compatible stable solution exists. Do not blindly copy outdated NextAuth, Prisma, or Next.js examples. Commit/keep the lockfile.
+- For Next.js 16+, the `middleware.ts` convention is renamed to `proxy.ts`. Use the filename/API appropriate for the version installed, and ALSO enforce permissions in each server-side action/handler. Do not rely on Proxy/Middleware alone for security.
+- Do not add Redux, Zustand, tRPC, GraphQL, Socket.IO, Redis, Kafka, cloud messaging, Stripe, payment gateways, Elasticsearch, AI, chatbots, microservices, Docker/Kubernetes, or giant component libraries. Do not invent extra hospital modules such as pharmacy inventory, insurance claims, wards, ambulances, insurance, or lab results.
+- No public patient self-registration or public doctor signup. "Patient registration" means a staff member creates a patient record.
+- Prioritize WORKING code over fancy animations or elaborate design. No unfinished TODO stubs masquerading as functionality.
+- Do not use real patient information in sample data. Do not describe this assignment as suitable for real hospitals or compliant with medical regulations.
+- Work autonomously for routine implementation choices. If a repository already exists, inspect it before changing anything, reuse sound existing work, and do not destroy user files, reset git, overwrite secrets, or change remote settings.
+
+## 1. USE THIS EXACT COLLEGE SYLLABUS AS THE BOUNDARY
+
+Unit 1 — Introduction to Next.js and development environment:
+- Next.js basics, advantages, TypeScript basic types/interfaces/props typing, npm, project creation, app directory, components, lib, utils, public, modular architecture, environment variables.
+
+Unit 2 — Routing, rendering and performance:
+- App Router, layouts, loading UI, error files, route groups, file-based routes, dynamic/nested routes; Server and Client Components, `use client`; CSR, SSG, SSR, ISR, basic fetch/API, caching/revalidation, styling, basic performance optimization.
+
+Unit 3 — Secure backend services:
+- Route Handlers/API routes, Server Actions/Server Functions, basic route protection/redirects, forms and validation, state sharing, external REST API concept (only if actually useful), error handling, Auth.js/NextAuth.js, JWT sessions, MVC/service-style structure, API validation.
+
+Unit 4 — Full-stack deployment and optimization:
+- PostgreSQL, Prisma, ORM, basic database integration, logging, production error handling, env configuration, performance, Vercel/deployment concepts.
+
+Important: DO NOT artificially implement every rendering or deployment feature if inappropriate. For example, real patient data must be served dynamically rather than statically cached; a small static About/Project Info page can demonstrate SSG. Explain SSR-like dynamic rendering, CSR for forms, and why ISR is NOT necessary for private live hospital data. For external REST APIs, document the concept or use our own small route handler; don't call a third-party API just to tick a syllabus box.
+
+## 2. THE ASSIGNMENT'S REQUIRED FEATURES — EXACT SCOPE
+
+Build the following seven core features and nothing unrelated:
+
+1. Patient registration and management: staff can create patients, list/search them, see patient details, and edit basic demographic/contact information. Keep fields minimal: name, DOB, phone, optional email, optional address. Do not implement destructive patient deletion.
+2. Doctors: show a read-only seeded doctors list with name, specialization and consultation fee. Each doctor is linked to a staff login account. No doctor administration CRUD is needed.
+3. Appointment scheduling: receptionist/admin can choose a patient, doctor and available 30-minute appointment start time; see all appointments; filter by status/date; cancel or reschedule an appointment; and mark an appointment completed. Prevent double-booking for the same doctor/time, even with nearly simultaneous requests. Statuses: SCHEDULED, COMPLETED, CANCELLED.
+4. Prescriptions: a logged-in doctor may view their own appointments and create or edit ONE prescription per completed assigned appointment. A prescription includes brief notes/diagnosis and 1–5 medicine rows (medicine name, dosage, frequency and duration). Admin can read prescriptions; reception staff should not see detailed prescription contents.
+5. Billing: receptionist/admin can create ONE invoice for a completed appointment, defaulting to that doctor's consultation fee; show invoice list; mark an unpaid invoice PAID. Only two statuses: UNPAID, PAID. No payment processor, refunds, taxes, discounts, PDFs or insurance. Show INR currency, store money as integer paise, and format for display.
+6. Reporting: simple admin-only dashboard/report with total patients, total doctors, scheduled/completed/cancelled appointments, paid/unpaid invoices, and total revenue from PAID invoices. Optional simple date filter. Use cards and HTML tables; NO charting library.
+7. Authentication, authorization, and real-time appointment notifications: staff-only email/password login, logout, secure sessions and three roles; a native SSE channel publishes a small appointment-changed event whenever appointments are created, rescheduled, completed or cancelled. On a second browser session, authorized staff see a brief toast and their appointments list/dashboard refreshes. Never push patient names, medical details, tokens or passwords in event data.
+
+## 3. USER ROLES — ENFORCE ON THE SERVER
+
+- ADMIN: access dashboard, patient records, doctor list, all appointments, billing and reports; can view prescription detail but should not impersonate a doctor to author one.
+- RECEPTIONIST: create/edit patients; view doctor list; schedule/reschedule/cancel appointments; mark appointments completed if necessary for the demo; create invoices and mark them paid. No financial reports page and no prescription details.
+- DOCTOR: read ONLY appointments assigned to their Doctor record and the minimal patient details needed for them; mark their own appointments completed; create/edit prescriptions only on their own completed appointments; cannot create patients, manage other doctors' appointments, or see billing and reports.
+- A sidebar/menu hiding an action is NOT sufficient authorization. Check login + role + record ownership in server actions, route handlers, and server-rendered pages. Return proper 401/403 or redirect/Not Found where appropriate.
+- Authentication: use a compatible supported Auth.js/NextAuth Credentials provider and JWT session strategy; use bcryptjs to compare password hashes stored in PostgreSQL. Never store plain-text passwords, expose password hashes to the client, or implement homemade JWT signing. Use a trusted auth/session helper in server-only code.
+- No public registration, forgot password, OAuth, SMS/email OTP, MFA, or staff account-management UI. Seed 1 admin, 1 receptionist, and 2 doctor accounts instead.
+
+## 4. SIMPLE, RELATIONAL POSTGRESQL DATABASE
+
+Use Prisma schema, migrations, real foreign keys, indexes and understandable naming. Build ONLY these seven models:
+
+1. User: id, name, unique email, passwordHash, role (ADMIN|RECEPTIONIST|DOCTOR), createdAt. Doctor login can have a 1:1 relationship with Doctor.
+2. Doctor: id, unique userId foreign key to User, specialization, consultationFeePaise (integer), createdAt. Name comes from User to avoid duplicate storage.
+3. Patient: id, name, dateOfBirth, phone, email? (optional), address? (optional), createdAt, updatedAt.
+4. Appointment: id, patientId FK, doctorId FK, scheduledAt DateTime, reason? (short optional field), status enum, createdAt, updatedAt, and nullable unique bookingKey described below.
+5. Prescription: id, unique appointmentId FK, diagnosisOrNotes (short text), createdAt, updatedAt.
+6. PrescriptionItem: id, prescriptionId FK, medicineName, dosage, frequency, duration, optional instructions. One prescription has many items; do not pack medicine lists into a comma-separated column.
+7. Invoice: id, unique appointmentId FK, amountPaise integer, status enum UNPAID|PAID, createdAt, paidAt?. The patient and doctor for an invoice are obtained THROUGH its appointment; don't duplicate patientId/doctorId in Invoice.
+
+Relationships:
+- User 1 -> 0/1 Doctor
+- Patient 1 -> many Appointments
+- Doctor 1 -> many Appointments
+- Appointment 1 -> 0/1 Prescription
+- Prescription 1 -> many PrescriptionItems
+- Appointment 1 -> 0/1 Invoice
+
+Explain these as normalized foreign-key relationships in the README and create a clear Mermaid ER diagram in docs/ER_DIAGRAM.md.
+
+Double-booking, SIMPLE but database-safe approach:
+- All appointments last a FIXED 30 minutes. Only allow time values aligned to 00 or 30 minutes; date/time validation runs on the server. Persist scheduledAt in UTC and present it in the chosen display timezone consistently.
+- Add `bookingKey String? @unique` to Appointment. For SCHEDULED and COMPLETED bookings, compute it on the server using `{doctorId}:{scheduledAt.toISOString()}`. On CANCELLED appointments, set bookingKey to null. PostgreSQL can store multiple NULLs in a unique column, while rejecting duplicate non-null booking keys; this allows canceled slots to be reused and prevents concurrent double-booking. Do not accept bookingKey from the browser.
+- During create/reschedule, validate patient and doctor existence, date/time, and status rules. Catch Prisma unique-constraint errors and show a friendly "This doctor already has an appointment at that time" message.
+- Disallow rescheduling COMPLETED appointments; allow rescheduling SCHEDULED appointments. Preserve cancelled appointment history. Never let cancellation/paid invoices create inconsistent records; explicitly document any small workflow constraints.
+- Use one database client utility (`src/lib/db.ts`) based on the current supported Prisma driver/generator pattern for the chosen version. Do not use outdated Prisma initialization snippets.
+
+## 5. SPECIFIC SCREENS AND ROUTES
+
+Keep the app under `src/app` with App Router and clear route groups.
+
+Public:
+- `/login` — email/password login; seeded demo accounts explained only in README, not hardcoded into UI.
+- `/about` — a small static description of this college project, technology and scope. This demonstrates SSG/static rendering.
+
+Protected:
+- `/dashboard` — role-aware counts and a simple recent-appointments table.
+- `/patients` — searchable patient list (ADMIN/RECEPTIONIST), basic pagination optional only if trivially simple.
+- `/patients/new` — patient registration form.
+- `/patients/[id]` — patient detail and edit form.
+- `/doctors` — doctor list (role-appropriate access).
+- `/appointments` — appointment list with status/date filter, role-specific access.
+- `/appointments/new` — schedule appointment (ADMIN/RECEPTIONIST).
+- `/appointments/[id]` — appointment details, allowed status actions, doctor prescription creation/editing, and a link to any invoice. Each section respects role rules.
+- `/billing` — invoice table and create/mark-paid functionality (ADMIN/RECEPTIONIST); a small invoice-create action on completed appointments is acceptable.
+- `/reports` — admin-only counts/revenue (no graphs).
+
+Required minimal API routes:
+- `GET /api/appointments` — authenticated, properly role-filtered JSON list with input validation and no unnecessary patient personal/medical fields.
+- `GET /api/reports/summary` — authenticated ADMIN-only JSON report used to demonstrate an API route; server-reuse the same business logic as the page.
+- `GET /api/notifications/stream` — authenticated SSE stream, ONLY for authorized staff, minimal metadata. Use a Web `ReadableStream`, `text/event-stream`, heartbeat, clean disconnect handling and browser `EventSource` reconnect behavior. Use Node.js runtime and do not cache this route.
+
+Prefer **Server Components** for data-driven pages and **Server Actions/Server Functions** for form mutations (patient create/edit, appointment create/reschedule/status, prescription, invoice create/pay). Prefer a small `use client` component for form interactivity, confirmation dialogs if required, status filters, notifications and `router.refresh()`. Do not duplicate mutation implementations across Server Actions and REST APIs. Share business rules in small `src/lib/services/*` files.
+
+Use Next.js `<Link>`, dynamic `[id]` routes, a shared protected layout/sidebar, `loading.tsx` for loading states and `error.tsx` where meaningful. Include one route group such as `(auth)` and one such as `(dashboard)` to align with syllabus. Forms must show inline validation errors and success messages. Empty lists must show friendly empty states.
+
+## 6. BASIC UI, NOT A TEMPLATE SHOWCASE
+
+- Simple, tidy desktop-first responsive layout: sidebar/top navigation, page headings, small stat cards, HTML tables, labeled forms, clear action buttons, status chips.
+- Use CSS Modules and `globals.css` only. No Tailwind required, no shadcn, no animation libraries, no UI kits, no unrelated icons packages. Unicode symbols or plain CSS are fine.
+- Good contrast, visible keyboard focus, sensible mobile layout, accessible labels. Keep visual polish modest but professional enough for a class demo.
+- Validation should happen BOTH in the browser for usability and on the server for security. Use Zod schemas for key forms, avoid `any` and needless abstraction.
+- Prefer basic reusable components such as `Sidebar`, `PageHeader`, `StatusBadge`, `FormField`, and `NotificationListener`. Do not build a generic design system.
+
+## 7. REAL-TIME NOTIFICATIONS: DELIBERATELY SIMPLE
+
+Choose SSE instead of WebSockets/Socket.IO:
+1. An authorized staff browser creates/updates/cancels/completes an appointment using a server action.
+2. After the successful database commit, notify a tiny in-process server event broadcaster (a very small helper, no library needed).
+3. Another authorized admin/receptionist browser connected to `/api/notifications/stream` receives a small `{ type: "appointment-changed", appointmentId: "..." }` event, shows a temporary toast such as "Appointments updated", and calls `router.refresh()` to read the latest data from PostgreSQL.
+4. Authenticate the initial SSE request and restrict the stream to appropriate roles; do not broadcast prescription, billing, personal, or medical details. A doctor should NOT receive other doctors' appointment details: if implementing doctor-scoped events is not straightforward, make the realtime dashboard/listener receptionist/admin-only, and let doctors load their own current appointments on page navigation.
+5. Provide a heartbeat and cleanup. Handle disconnected clients gracefully; browser reconnects using native EventSource. Never assume notification events are the source of truth: PostgreSQL is the source of truth, and refetching gets canonical data.
+6. In README explain that **in-process SSE is a local/single-Node-process demo implementation**. It is NOT guaranteed across multiple instances, and some serverless deployments may limit long-lived streaming. Do not claim production-grade reliable delivery. Do NOT add Redis, message queues or persistent notification tables to solve an out-of-scope deployment problem.
+
+## 8. SIMPLE SECURITY & CORRECTNESS RULES
+
+- Use parameterized Prisma queries, server-side Zod validation, authorization on every sensitive operation, no secrets exposed through browser variables.
+- Read environment variables from `.env`/`.env.local`; include `.env.example` with DATABASE_URL, AUTH_SECRET or the correct session-secret name for your chosen auth version, and an optional `SEED_PASSWORD`. Gitignore actual env files.
+- Seed script must hash a configurable demo password and use dummy names/data only. Never commit an actual working production secret.
+- Require reasonable input lengths and valid dates; reject negative fees, zero/negative invoice amounts, dates in the past for new appointments, invalid states, duplicate booking keys, and unauthorized prescription edits.
+- Do not expose medical details via reports, log statements, SSE events, or wide API JSON responses.
+- Do not automatically delete relational records. For class purposes, no hard-delete UI is required.
+- Handle failed database connections and invalid IDs cleanly. Display helpful errors without raw stack traces or secrets in the browser; log generic useful context on server.
+- For demo invoice paid operation, set paidAt once and make repeated requests safe. No partial paid status.
+- Make all protected, user-specific pages/API requests dynamic and non-publicly cached. Keep private data from being reused between sessions.
+
+## 9. RECOMMENDED PROJECT STRUCTURE (ADAPT IF FRAMEWORK REQUIRES)
+
+```
+src/
+  app/
+    layout.tsx
+    globals.css
+    (auth)/login/page.tsx
+    about/page.tsx
+    (dashboard)/layout.tsx
+    (dashboard)/dashboard/page.tsx
+    (dashboard)/patients/page.tsx
+    (dashboard)/patients/new/page.tsx
+    (dashboard)/patients/[id]/page.tsx
+    (dashboard)/doctors/page.tsx
+    (dashboard)/appointments/page.tsx
+    (dashboard)/appointments/new/page.tsx
+    (dashboard)/appointments/[id]/page.tsx
+    (dashboard)/billing/page.tsx
+    (dashboard)/reports/page.tsx
+    (dashboard)/loading.tsx
+    (dashboard)/error.tsx
+    api/auth/[...nextauth]/route.ts    # adapt to selected Auth.js version
+    api/appointments/route.ts
+    api/reports/summary/route.ts
+    api/notifications/stream/route.ts
+  components/
+    Sidebar.tsx
+    StatusBadge.tsx
+    NotificationListener.tsx
+    forms/...
+  lib/
+    db.ts
+    auth.ts                       # or framework-standard auth location
+    permissions.ts
+    validators.ts
+    events.ts
+    services/
+      patients.ts
+      appointments.ts
+      prescriptions.ts
+      billing.ts
+      reports.ts
+  actions/
+    patients.ts
+    appointments.ts
+    prescriptions.ts
+    invoices.ts
+  types/...
+prisma/
+  schema.prisma
+  migrations/...
+  seed.ts
+docs/
+  SYLLABUS_MAPPING.md
+  ER_DIAGRAM.md
+  VIVA_GUIDE.md
+  DEMO_SCRIPT.md
+README.md
+.env.example
+```
+
+Keep files short and names self-explanatory. Do not force files/directories that would only contain pointless boilerplate. `proxy.ts` or `middleware.ts` (if used) must match the actual installed Next.js version. Use typed DTOs/interfaces for patient, appointment and form input where helpful, but avoid unnecessary layers such as repositories, controllers, DTOs, dependency injection and generic factories.
+
+## 10. BUILD IT IN THE FOLLOWING ORDER — FINISH EACH STEP
+
+**Phase 1 — Inspect and set up:** Check existing directory and Node/npm/PostgreSQL availability. Scaffold ONLY if necessary; Next.js TypeScript App Router with `src/`. Choose compatible dependencies. Write a short `IMPLEMENTATION_PLAN.md` mapping every feature to the syllabus. Set env example and basic styling. Establish a working dev server.
+
+**Phase 2 — Database:** Implement the seven Prisma models with foreign keys, indexes and migration. Create a reproducible seed script: one admin, one receptionist, two doctors, four patients and a handful of appointments in different statuses; add 1–2 invoices and one prescription for demo purposes. Use dummy records. Verify migration, Prisma generation and seed work.
+
+**Phase 3 — Auth + authorization:** Add Credentials login/logout, hashed passwords, JWT sessions and role checks. Test unauthenticated redirects and role restrictions server-side.
+
+**Phase 4 — Patient and doctor views:** Patient list/create/detail/edit; seeded doctor list. Finish forms and validation before moving on.
+
+**Phase 5 — Appointments:** Schedule/list/detail/reschedule/cancel/complete; correct 30-minute booking logic and DB uniqueness; show friendly conflict and permission errors. Test with two users/tabs.
+
+**Phase 6 — Prescriptions and billing:** Doctor-scoped prescription with item rows and validation; one invoice per completed appointment; invoice marking PAID. Verify duplicate prevention and role boundaries.
+
+**Phase 7 — Reporting:** Live PostgreSQL-backed counts and paid revenue; report page plus read-only report API. Avoid unnecessary charts or caching.
+
+**Phase 8 — SSE:** Build authenticated stream + small in-process publisher + browser toast/refresh. Verify by logging in as receptionist and admin in separate browser sessions, then creating/updating an appointment. Document its limits.
+
+**Phase 9 — Test, fix and document:** Run typecheck, lint, build, migrations/seed and realistic manual smoke checks. Fix failures. Write learner-focused documentation. Do not stop after scaffolding or leave the system as disconnected demo pages.
+
+## 11. REQUIRED TESTING / DEFINITION OF DONE
+
+The system is complete only when these checks pass:
+
+1. `npm install` succeeds and `npm run dev` starts cleanly.
+2. PostgreSQL connection, Prisma migration, generation, and seed work with a fresh database. Provide explicit commands; do not falsely claim success if no database is available.
+3. All three roles can sign in with seeded test credentials and sign out. Unauthenticated access is blocked.
+4. Receptionist can create a patient; patient appears immediately in the list and survives page refresh.
+5. Doctor list reflects the doctor-user relational links.
+6. Receptionist can schedule an appointment and it appears in the correct doctor's list. Duplicate doctor/time booking is rejected even if requests race. A cancelled slot can be booked again.
+7. Doctor A cannot access or prescribe for Doctor B's appointment by changing the URL or submitting a crafted action.
+8. Doctor can mark own appointment completed and save a prescription with multiple individual medicine rows. Receptionist cannot read detailed prescription content.
+9. Receptionist can create an invoice from a completed appointment, cannot create two invoices for the same appointment, and can mark an invoice paid.
+10. Admin report paid revenue and status counts are computed from database records, not hardcoded demo values.
+11. Admin/receptionist gets an SSE notification in the second browser after an appointment change, and new data loads after refresh. SSE events contain no medical or patient personal information.
+12. Permission checks work on Route Handlers and Server Actions, not just hidden frontend buttons.
+13. No TypeScript errors, lint failures, or build errors. If an external dependency or database is unavailable, record exact blocking commands and reason, and complete every check that is still feasible.
+
+Use the smallest practical tests. Prefer a handful of Node-based unit tests for date/slot validation and role policies plus direct database/integration smoke checks. Do not add a huge test framework, browser E2E framework, CI infrastructure or testing library unless already present and helpful. Record what was ACTUALLY run.
+
+## 12. REQUIRED DOCUMENTATION — SO I CAN EXPLAIN IT IN CLASS
+
+Create simple, clear, student-friendly documentation:
+
+**README.md**
+- What this Hospital Management System does, major features, stack and *why* we chose Next.js + PostgreSQL + Prisma + Auth.js + SSE.
+- Prerequisites and copy/paste local setup commands: Node, PostgreSQL, `npm install`, env, migration, seed, dev server, app URL.
+- Demo roles/account email addresses; clarify the local demo password is set by an environment variable and should not be reused.
+- Short architecture description and page list.
+- Basic data privacy/security note: demonstration with fake patients only, not for real clinical use.
+- Local SSE limitation and note that stateless/multi-instance platforms (including many serverless configurations) may need durable messaging; no production reliability claim.
+- Optional brief deployment notes for a traditional Node server, and conceptual Vercel env setup. Do NOT auto-deploy, create cloud resources, or promise SSE works across Vercel instances.
+
+**docs/ER_DIAGRAM.md**
+- Mermaid ER diagram of all seven models with 1-to-1, 1-to-many, optional relationships.
+- Explain primary keys, foreign keys, unique appointment bookingKey, and why PrescriptionItem is a separate table.
+
+**docs/SYLLABUS_MAPPING.md**
+- Make a Unit 1–4 table: exact syllabus concept -> implemented file/page -> what I can say in the viva.
+- For CSR/SSR/SSG/ISR give realistic examples; say ISR is intentionally unused because patient data needs current per-request access, and no unnecessary external API was added.
+
+**docs/VIVA_GUIDE.md**
+- Explain the system in BEGINNER language in approximately 20 short Q&A items.
+- Include: What is Next.js? Why App Router? What is TypeScript? Server vs Client Component? What is an API Route Handler? Server Action? SSR/CSR/SSG? Why don't we cache private patient pages? What is Prisma? Why PostgreSQL? What is a foreign key? What is normalization? How do role checks work? What is a JWT session? How are passwords protected? What is SSE? Why SSE instead of WebSockets? How does double-booking prevention work? How do invoices relate to patients? What are local SSE limitations?
+- Include 3 simple step-by-step request flows: login, schedule appointment, doctor writing a prescription. Show `browser -> Next.js -> service -> Prisma -> PostgreSQL -> UI` and show where role verification occurs.
+- Explain how to point at code files during a live demo; no jargon-only answers.
+
+**docs/DEMO_SCRIPT.md**
+- A realistic 5–7 minute evaluation walkthrough: login as receptionist; create patient; list doctors; schedule appointment; login as admin in another browser and show SSE; log in as assigned doctor and complete/prescribe; receptionist generates invoice and pays; admin opens reporting; point to ER diagram and folder structure.
+- Also state what is explicitly OUT OF SCOPE and why the implementation is appropriate for the course.
+
+## 13. RESPONSE FORMAT AND HONEST REPORTING
+
+Actually create the project and working code, not just a plan. Continue through all phases without asking me routine implementation questions. Run checks and fix errors before reporting.
+
+At the end, give me:
+1. A concise summary of what you built and key screen URLs.
+2. Exact commands to run it locally, including database migration and seed.
+3. Database tables and their relationships, in student-friendly language.
+4. Exact demo roles and how to set the local password.
+5. A verification table (PASS / FAIL / NOT RUN) with the commands or actions actually tested.
+6. Any honestly documented limitations, especially SSE deployment and real clinical usage.
+7. The best order for me to study the important files and a 60-second explanation I can tell my professor.
+
+**Final reminder:** The goal is NOT an enterprise hospital platform; it is the SMALLEST complete and reliable college project that demonstrates ALL seven assignment features while staying close to my four Next.js syllabus units. Keep it readable, secure for a classroom demo, and easy to explain. Start by inspecting the directory and available tools, then implement it.

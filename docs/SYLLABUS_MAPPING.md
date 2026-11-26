@@ -1,0 +1,21 @@
+# Syllabus mapping
+
+| Unit | Syllabus concept | Where to look | What I can say in the viva |
+| --- | --- | --- | --- |
+| 1 | Next.js basics and advantages, npm and project creation | `package.json`, `src/app/layout.tsx` | “One Next.js application renders the pages and runs the backend. npm installs pinned packages and runs scripts.” |
+| 1 | TypeScript basic types, interfaces and props typing | `src/types/next-auth.d.ts`, `src/components/PageHeader.tsx` | “A component’s props specify its required title and optional description. The session type includes a staff ID and role.” |
+| 1 | App directory, components, lib, utils, public and modular architecture | `src/app`, `src/components`, `src/lib/dates.ts`, `src/lib/services` | “Routes, reusable UI, shared date helpers and database rules have clear homes. Next.js can serve files from public, and this app has no static assets to put there.” |
+| 1 | Environment variables | `.env.example`, `prisma7.config.ts` | “Local configuration supplies the database URL and authentication secret without committing them.” |
+| 2 | App Router, layouts, loading UI, error files and route groups | `src/app/(auth)`, `src/app/(dashboard)/{layout,loading,error}.tsx` | “The protected pages share a layout, loading UI and error boundary. Parenthesized folders group routes without adding URL segments.” |
+| 2 | File-based, nested and dynamic routes | `src/app/(dashboard)/appointments/new/page.tsx`, `appointments/[id]/page.tsx` | “The directory path becomes the URL. A bracketed segment provides the appointment ID as a parameter.” |
+| 2 | Server and Client Components, `use client`, CSR | `patients/page.tsx`, `ActionForm.tsx`, `PrescriptionForm.tsx` | “The server loads rows. The browser handles pending form state and adds medicine fields interactively.” |
+| 2 | SSR and SSG | `(dashboard)/layout.tsx`, `about/page.tsx` | “Protected pages are rendered for the current request using a session and current data. The About page is built statically.” |
+| 2 | ISR, caching and revalidation | `src/actions/appointments.ts`, `NotificationListener.tsx` | “Actions revalidate affected routes and the listener refreshes the current page. ISR is intentionally unused because private records need current, per-request access.” |
+| 2 | Basic fetch and APIs, styling, performance | `api/appointments/route.ts`, `globals.css`, `Sidebar.module.css`, Prisma indexes | “A fetch call can read the authenticated JSON API. Internal pages use direct server queries. Scoped selects, indexes and a small client surface reduce work.” |
+| 3 | Route Handlers and Server Actions/Functions | `api/reports/summary/route.ts`, `src/actions/appointments.ts` | “GET returns JSON. A Server Action receives form data and writes to the database.” |
+| 3 | Route protection, redirects, Auth.js/NextAuth.js and JWT sessions | `auth.ts`, `permissions.ts`, `api.ts` under `src/lib` | “NextAuth manages the session cookie. Every protected action and handler checks the signed-in role, and appointment queries check doctor ownership.” |
+| 3 | Forms, API validation, state sharing and error handling | `ActionForm.tsx`, `validators.ts`, `appointment-filters.ts` | “Browser field constraints help during entry. Zod checks incoming data on the server. The form shares field errors through React context.” |
+| 3 | MVC/service style and external REST API concept | `src/lib/services`, `src/app/api` | “Pages render views, actions handle submissions and services hold shared database logic. Our read-only HTTP endpoints demonstrate the concept without an unrelated third-party API.” |
+| 4 | PostgreSQL, Prisma ORM and database integration | `prisma/schema.prisma`, `prisma/migrations`, `src/lib/db.ts` | “Migrations create tables, relationships and indexes. Prisma gives me typed JavaScript queries through a shared connection pool.” |
+| 4 | Logging, production errors, environment configuration and performance | `src/lib/action-result.ts`, `(dashboard)/error.tsx`, `reports.ts` | “Users see a plain message, logs name the failed operation, and counts and sums are computed by PostgreSQL.” |
+| 4 | Production and Vercel concepts | `README.md`, `src/lib/events.ts` | “A Node server runs the production build with private environment settings. A Vercel deployment needs the same settings, and this in-memory stream is scoped to one process.” |

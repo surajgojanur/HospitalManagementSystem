@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  RECEPTIONIST
+  DOCTOR
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+  doctor       Doctor?
+}
+
+model Doctor {
+  id                   String        @id @default(cuid())
+  userId               String        @unique
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  specialization       String
+  consultationFeePaise Int
+  createdAt            DateTime      @default(now())
+  appointments         Appointment[]
+}
+
+model Patient {
+  id           String        @id @default(cuid())
+  name         String
+  dateOfBirth  DateTime      @db.Date
+  phone        String
+  email        String?
+  address      String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+
+  @@index([name])
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  patientId    String
+  patient      Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId     String
+  doctor       Doctor            @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  scheduledAt  DateTime          @db.Timestamptz(3)
+  reason       String?
+  status       AppointmentStatus @default(SCHEDULED)
+  bookingKey   String?           @unique
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  prescription Prescription?
+  invoice      Invoice?
+
+  @@index([scheduledAt])
+  @@index([status, scheduledAt])
+  @@index([doctorId, scheduledAt])
+  @@index([patientId])
+}
+
+model Prescription {
+  id               String             @id @default(cuid())
+  appointmentId    String             @unique
+  appointment      Appointment        @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  diagnosisOrNotes String
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  items            PrescriptionItem[]
+}
+
+model PrescriptionItem {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  medicineName   String
+  dosage         String
+  frequency      String
+  duration       String
+  instructions   String?
+
+  @@index([prescriptionId])
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  appointmentId String        @unique
+  appointment   Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  amountPaise   Int
+  status        InvoiceStatus @default(UNPAID)
+  createdAt     DateTime      @default(now())
+  paidAt        DateTime?
+
+  @@index([status])
+}
